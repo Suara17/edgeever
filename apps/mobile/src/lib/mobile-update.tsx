@@ -61,7 +61,12 @@ export const MobileUpdateProvider = ({ children }: { children: ReactNode }) => {
     setUpdateKind("play");
     setStatus(state.status);
   }), []);
-  const isSupported = !__DEV__ && (Platform.OS === "android" || Updates.isEnabled);
+  // Fork build: in-app updates are disabled. The official update channel
+  // checks Google Play and the official GitHub releases, which point at the
+  // official app. That app cannot be installed over this fork (different
+  // signature), so the prompts would only mislead. Update this fork by
+  // building a new APK from it instead.
+  const isSupported = false;
   const installedVersion = Updates.runtimeVersion ?? Constants.expoConfig?.version ?? null;
 
   const showLinkError = useCallback(() => {

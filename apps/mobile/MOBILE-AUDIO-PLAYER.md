@@ -50,6 +50,28 @@ testing in this repo is USB real-device only (`adb`), no emulators. The
 player must be verified on a real phone before it is relied on, especially
 for long audio (a ~11-minute MP3 is ~11 MB; the data URL is ~33% larger).
 
+## Fork notes (not upstream)
+
+This branch is a personal fork build, not the official app. Two fork-only
+changes are included:
+
+- **In-app updates disabled** (`apps/mobile/src/lib/mobile-update.tsx`):
+  the official update channel checks Google Play and the official GitHub
+  releases, which point at the official app. That app cannot be installed
+  over this fork (different signature), so the prompts would only mislead.
+  The fork never prompts to update. Update it by building a new APK from
+  this branch instead.
+- **Version** (`apps/mobile/app.json`): `android.versionCode` is 288, one
+  above the v2.45.0 base (287), so the fork APK is recognised as newer than
+  the official 2.45.0 build.
+
+Because the fork APK has a different signature from the official Play Store
+app, Android will refuse to install it over the official app: uninstall the
+official EdgeEver app first, then install the fork APK. Notes live on the
+server, so uninstalling does not delete them; just re-enter the server
+address and sign in again after installing. Make sure everything is synced
+before uninstalling.
+
 ## Keeping this through upstream updates
 
 This change is designed to survive `main` syncs with as little friction as
