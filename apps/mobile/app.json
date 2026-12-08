@@ -32,9 +32,9 @@
     },
     "android": {
       "package": "org.edgeever.mobile",
-      "versionCode": 288,
+      "versionCode": 289,
       "adaptiveIcon": {
-        "backgroundColor": "#24CF83",
+        "backgroundColor": "#052e16",
         "backgroundImage": "./assets/icon.png",
         "foregroundImage": "./assets/adaptive-icon-transparent.png"
       }
@@ -53,7 +53,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#24CF83",
+          "backgroundColor": "#052e16",
           "image": "./assets/icon.png",
           "imageWidth": 180,
           "resizeMode": "contain"

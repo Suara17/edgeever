@@ -7,6 +7,11 @@
  * are loaded the same way protected images are: native code fetches the blob
  * with the session token and hands the WebView a data URL (`loadResource`).
  *
+ * The player is a minimal custom control, not the browser's native
+ * `<audio controls>` bar: one round play/pause button, a slim progress
+ * line (tap to seek) and a small time readout. The `<audio>` element
+ * itself stays hidden and is driven from JavaScript.
+ *
  * This extension is deliberately additive and mobile-only:
  * - It extends the shared `FileAttachment` node, so the persisted document
  *   keeps the same node type the web app already writes.
@@ -35,7 +40,18 @@ const isAudioNode = (attrs: Record<string, unknown>) => {
 const getNodeLabel = (attrs: Record<string, unknown>) => {
   const label = typeof attrs.label === "string" ? attrs.label : "";
   const filename = typeof attrs.filename === "string" ? attrs.filename : "";
-  return label || filename || "Attachment";
+  // The stored label usually carries an "附件：" prefix; show the bare
+  // filename so the player stays tidy.
+  const raw = label || filename || "Attachment";
+  return raw.replace(/^附件[:：]\s*/, "");
+};
+
+const formatTime = (seconds: number) => {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const total = Math.floor(seconds);
+  const minutes = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${minutes}:${String(secs).padStart(2, "0")}`;
 };
 
 export const createMobileAudioAttachmentExtension = (
@@ -69,19 +85,23 @@ export const createMobileAudioAttachmentExtension = (
           return { dom: link };
         }
 
+        const accent = "#16a34a";
+        const trackColor = isDark ? "#334155" : "#e2e8f0";
+        const textMuted = isDark ? "#94a3b8" : "#64748b";
+
         const wrapper = document.createElement("div");
         wrapper.className = "edgeever-audio-attachment";
         wrapper.contentEditable = "false";
         wrapper.setAttribute("role", "group");
         wrapper.style.display = "flex";
         wrapper.style.flexDirection = "column";
-        wrapper.style.gap = "8px";
+        wrapper.style.gap = "10px";
         wrapper.style.width = "100%";
         wrapper.style.maxWidth = "100%";
         wrapper.style.boxSizing = "border-box";
-        wrapper.style.padding = "12px";
+        wrapper.style.padding = "12px 14px";
         wrapper.style.border = `1px solid ${isDark ? "#334155" : "#e2e8f0"}`;
-        wrapper.style.borderRadius = "12px";
+        wrapper.style.borderRadius = "14px";
         wrapper.style.background = isDark ? "#1e293b" : "#f8fafc";
         wrapper.style.color = isDark ? "#f8fafc" : "#0f172a";
 
@@ -95,46 +115,166 @@ export const createMobileAudioAttachmentExtension = (
         label.style.whiteSpace = "nowrap";
         wrapper.append(label);
 
+        // Row: round play button + slim progress + time.
+        const row = document.createElement("div");
+        row.style.display = "flex";
+        row.style.alignItems = "center";
+        row.style.gap = "12px";
+        row.style.width = "100%";
+        wrapper.append(row);
+
+        const playButton = document.createElement("button");
+        playButton.type = "button";
+        playButton.setAttribute("aria-label", "Play");
+        playButton.style.flexShrink = "0";
+        playButton.style.width = "44px";
+        playButton.style.height = "44px";
+        playButton.style.borderRadius = "50%";
+        playButton.style.border = "none";
+        playButton.style.padding = "0";
+        playButton.style.display = "flex";
+        playButton.style.alignItems = "center";
+        playButton.style.justifyContent = "center";
+        playButton.style.background = accent;
+        playButton.style.color = "#ffffff";
+        playButton.style.cursor = "pointer";
+        playButton.style.touchAction = "manipulation";
+        row.append(playButton);
+
+        // Play triangle / pause bars, drawn as inline SVG so they stay
+        // crisp at any size and need no icon font.
+        const playIcon =
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.53.85l10.2-6.5a1 1 0 0 0 0-1.7L9.53 4.65A1 1 0 0 0 8 5.5Z"/></svg>';
+        const pauseIcon =
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+        playButton.innerHTML = playIcon;
+
+        const progressWrap = document.createElement("div");
+        progressWrap.style.flex = "1";
+        progressWrap.style.minWidth = "0";
+        progressWrap.style.display = "flex";
+        progressWrap.style.flexDirection = "column";
+        progressWrap.style.gap = "6px";
+        row.append(progressWrap);
+
+        const progressTrack = document.createElement("div");
+        progressTrack.style.position = "relative";
+        progressTrack.style.height = "6px";
+        progressTrack.style.borderRadius = "3px";
+        progressTrack.style.background = trackColor;
+        progressTrack.style.cursor = "pointer";
+        progressTrack.style.touchAction = "manipulation";
+        progressWrap.append(progressTrack);
+
+        const progressFill = document.createElement("div");
+        progressFill.style.position = "absolute";
+        progressFill.style.left = "0";
+        progressFill.style.top = "0";
+        progressFill.style.bottom = "0";
+        progressFill.style.width = "0%";
+        progressFill.style.borderRadius = "3px";
+        progressFill.style.background = accent;
+        progressTrack.append(progressFill);
+
+        const timeLabel = document.createElement("div");
+        timeLabel.style.fontSize = "12px";
+        timeLabel.style.lineHeight = "1.2";
+        timeLabel.style.color = textMuted;
+        timeLabel.style.fontVariantNumeric = "tabular-nums";
+        timeLabel.textContent = "0:00 / 0:00";
+        progressWrap.append(timeLabel);
+
         const status = document.createElement("div");
         status.className = "edgeever-audio-attachment-status";
-        status.style.display = "flex";
+        status.style.display = "none";
         status.style.alignItems = "center";
         status.style.gap = "8px";
         status.style.fontSize = "13px";
-        status.style.color = isDark ? "#94a3b8" : "#64748b";
+        status.style.color = textMuted;
         const spinner = document.createElement("span");
         spinner.className = "edgeever-image-upload-spinner";
         spinner.setAttribute("aria-hidden", "true");
         status.append(spinner);
         wrapper.append(status);
 
+        // Hidden audio element: driven entirely by the custom controls.
         const audio = document.createElement("audio");
-        audio.controls = true;
+        audio.controls = false;
         audio.preload = "metadata";
-        audio.hidden = true;
-        audio.style.width = "100%";
-        audio.style.maxWidth = "100%";
-        audio.style.display = "block";
-        // Never leave <audio> without a successful src — an empty src shows
-        // the browser's broken-media state before the data URL arrives.
+        audio.style.display = "none";
         wrapper.append(audio);
 
         let requestId = 0;
         let renderedUrl = "";
+        let durationSeconds = 0;
+
+        const setPlaying = (playing: boolean) => {
+          playButton.innerHTML = playing ? pauseIcon : playIcon;
+          playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
+        };
 
         const setPhase = (phase: "loading" | "ready" | "failed") => {
-          status.hidden = phase === "ready";
-          audio.hidden = phase !== "ready";
-          if (phase === "failed") {
+          // Toggle visibility through style.display only. The `hidden`
+          // attribute alone does not hide an element that also carries an
+          // inline display style, which is how the loading spinner used to
+          // keep spinning after the audio was ready.
+          if (phase === "loading") {
+            status.style.display = "flex";
+            status.replaceChildren(spinner);
+            row.style.display = "none";
+          } else if (phase === "ready") {
+            status.style.display = "none";
+            row.style.display = "flex";
+          } else {
+            status.style.display = "flex";
             status.replaceChildren();
             const message = document.createElement("span");
             message.textContent = getMobileEditorCopy(locale).audio.loadFailed;
             status.append(message);
-            status.hidden = false;
-          } else if (phase === "loading") {
-            status.replaceChildren(spinner);
+            row.style.display = "none";
           }
         };
+
+        const syncProgress = () => {
+          const current = audio.currentTime || 0;
+          const total = durationSeconds || audio.duration || 0;
+          progressFill.style.width = total > 0 ? `${(current / total) * 100}%` : "0%";
+          timeLabel.textContent = `${formatTime(current)} / ${formatTime(total)}`;
+        };
+
+        audio.addEventListener("loadedmetadata", () => {
+          durationSeconds = audio.duration || 0;
+          syncProgress();
+        });
+        audio.addEventListener("timeupdate", syncProgress);
+        audio.addEventListener("play", () => setPlaying(true));
+        audio.addEventListener("pause", () => setPlaying(false));
+        audio.addEventListener("ended", () => {
+          setPlaying(false);
+          audio.currentTime = 0;
+          syncProgress();
+        });
+
+        playButton.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!audio.getAttribute("src")) return;
+          if (audio.paused) {
+            void audio.play().catch(() => setPlaying(false));
+          } else {
+            audio.pause();
+          }
+        });
+
+        const seekToEvent = (event: PointerEvent | MouseEvent) => {
+          const total = durationSeconds || audio.duration || 0;
+          if (!total || !audio.getAttribute("src")) return;
+          const rect = progressTrack.getBoundingClientRect();
+          const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+          audio.currentTime = ratio * total;
+          syncProgress();
+        };
+        progressTrack.addEventListener("click", seekToEvent);
 
         const renderNode = (nextAttrs: Record<string, unknown>) => {
           const url = typeof nextAttrs.url === "string" ? nextAttrs.url : "";
@@ -151,6 +291,11 @@ export const createMobileAudioAttachmentExtension = (
           const activeRequestId = requestId;
           renderedUrl = url;
           audio.removeAttribute("src");
+          audio.load();
+          durationSeconds = 0;
+          progressFill.style.width = "0%";
+          timeLabel.textContent = "0:00 / 0:00";
+          setPlaying(false);
           setPhase("loading");
           void loadResource(url)
             .then((dataUrl) => {
@@ -180,6 +325,9 @@ export const createMobileAudioAttachmentExtension = (
           },
           destroy: () => {
             requestId += 1;
+            audio.pause();
+            audio.removeAttribute("src");
+            audio.load();
           },
         };
       };
