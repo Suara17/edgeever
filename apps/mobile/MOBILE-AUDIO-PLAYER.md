@@ -2,11 +2,14 @@
 
 ## What this is
 
-Notes with an audio attachment (MP3, M4A, WAV, …) now show an inline
-`<audio>` player inside the Android app, instead of only a share/download
-link. The player reuses the same authenticated loading path as protected
-images: native code fetches the resource blob with the session token and
-hands the WebView a data URL.
+Notes with an audio attachment (MP3, M4A, WAV, …) now show a minimal
+inline player inside the Android app, instead of only a share/download
+link. The player is a custom control — one round play/pause button, a
+slim progress line (tap to seek) and a small time readout — not the
+browser's native `<audio controls>` bar. The hidden `<audio>` element is
+driven from JavaScript. The player reuses the same authenticated loading
+path as protected images: native code fetches the resource blob with the
+session token and hands the WebView a data URL.
 
 ## Why mobile needed its own implementation
 
@@ -25,9 +28,13 @@ WebView node view that renders the player. Nothing else changes.
 | --- | --- |
 | `apps/mobile/src/lib/mobile-audio-attachment-content.ts` | **New.** `restoreMobileAudioAttachments(doc)` — converts standalone audio attachment links back into `FileAttachment` nodes. Audio only: PDFs, documents, images and ordinary web links are returned untouched. |
 | `apps/mobile/src/lib/mobile-audio-attachment-content.test.ts` | **New.** Unit tests for the helper (5 cases). |
-| `apps/mobile/src/components/MobileAudioAttachment.tsx` | **New.** `createMobileAudioAttachmentExtension(loadResource, locale, theme)` — extends the shared `FileAttachment` node with a DOM node view that renders an `<audio controls>` player. Audio bytes come from `loadResource` (the same data-URL loader protected images use). Non-audio nodes fall back to a plain attachment link. |
+| `apps/mobile/src/components/MobileAudioAttachment.tsx` | **New.** `createMobileAudioAttachmentExtension(loadResource, locale, theme)` — extends the shared `FileAttachment` node with a DOM node view that renders a minimal custom player (round play/pause button, slim seekable progress line, small time readout). The `<audio>` element stays hidden and is driven from JavaScript; audio bytes come from `loadResource` (the same data-URL loader protected images use). Non-audio nodes fall back to a plain attachment link. Visibility is driven by `style.display` only — the `hidden` attribute alone does not hide an element that also carries an inline display style, which is how the loading spinner used to keep spinning after the audio was ready. The player label drops the `附件：` prefix so the bare filename shows. |
 | `apps/mobile/src/components/LocalTiptapEditor.tsx` | Wiring only: creates the audio extension, passes it as `file:` (was `false`), and applies `restoreMobileAudioAttachments` after `prepareNativeEditorContent` in the three content-preparation sites (initial content, `setContent`, viewer sync). |
 | `packages/shared/src/mobile-editor.ts` | **Additive only.** Adds an `audio.loadFailed` string to all nine locales, next to the existing `image` strings. No existing string or behaviour changed. |
+| `assets/brand/edgeever-icon.svg` | **Fork-only redesign.** Minimal cream geometric cat face on a deep green gradient tile (was the bright-green tile with the complex outline cat). |
+| `apps/mobile/assets/adaptive-icon-transparent.svg`, `apps/mobile/assets/adaptive-icon-foreground.svg` | **Fork-only.** The same new cat mark (transparent background) for the Android adaptive icon. |
+| `apps/mobile/assets/icon.png`, `apps/mobile/assets/adaptive-icon-transparent.png`, `apps/mobile/assets/adaptive-icon-foreground.png` | Regenerated from the SVGs with `bun run prepare:mobile:icons` (plus a one-off sharp render for the foreground PNG). |
+| `apps/mobile/app.json` | Splash and adaptive-icon backgrounds `#24CF83` → `#052e16`; `android.versionCode` 288 → 289. |
 
 ## What is deliberately NOT changed
 
@@ -52,7 +59,7 @@ for long audio (a ~11-minute MP3 is ~11 MB; the data URL is ~33% larger).
 
 ## Fork notes (not upstream)
 
-This branch is a personal fork build, not the official app. Two fork-only
+This branch is a personal fork build, not the official app. Fork-only
 changes are included:
 
 - **In-app updates disabled** (`apps/mobile/src/lib/mobile-update.tsx`):
@@ -61,9 +68,20 @@ changes are included:
   over this fork (different signature), so the prompts would only mislead.
   The fork never prompts to update. Update it by building a new APK from
   this branch instead.
-- **Version** (`apps/mobile/app.json`): `android.versionCode` is 288, one
-  above the v2.45.0 base (287), so the fork APK is recognised as newer than
-  the official 2.45.0 build.
+- **Version** (`apps/mobile/app.json`): `android.versionCode` is 289, above
+  the v2.45.0 base (287), so the fork APK is recognised as newer than the
+  official 2.45.0 build.
+- **Icon + splash redesigned** (fork-only, not the official brand):
+  the brand tile is now a minimal cream geometric cat face on a deep
+  green gradient (`assets/brand/edgeever-icon.svg`), replacing the
+  bright-green tile with the complex outline cat. The splash and
+  adaptive-icon backgrounds move from `#24CF83` to `#052e16` to match
+  (`apps/mobile/app.json`). The mobile icon PNGs are regenerated with
+  `bun run prepare:mobile:icons`. Note: do NOT run the full
+  `bun run prepare:brand:icons` on this branch — its first step
+  (`trace-brand-icon.mjs`) re-traces the icon from the official concept
+  PNG and would revert the fork icon. The web/desktop/iOS brand assets
+  are intentionally left on the official icon.
 
 Because the fork APK has a different signature from the official Play Store
 app, Android will refuse to install it over the official app: uninstall the
