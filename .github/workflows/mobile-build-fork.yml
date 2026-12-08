@@ -90,6 +90,22 @@ jobs:
       - name: Generate Android native project
         run: bun --cwd apps/mobile expo prebuild --platform android
 
+      - name: Build JavaScript bundle
+        # The bundle task must run explicitly. React Native's Gradle inputs
+        # omit workspace packages (packages/shared), so the task can be
+        # treated as up-to-date and skipped, leaving an APK with no JS
+        # bundle. The app then hangs on the splash screen. This mirrors the
+        # official build-android-local.sh, which runs createBundle*JsAndAssets
+        # with --rerun --no-build-cache before assembling.
+        working-directory: apps/mobile/android
+        run: |
+          rm -rf app/build/generated/assets/react/debug app/build/generated/res/react/debug
+          ./gradlew :app:createBundleDebugJsAndAssets \
+            --rerun \
+            --no-build-cache \
+            --parallel \
+            -Dorg.gradle.jvmargs=-Xmx6g\ -XX:MaxMetaspaceSize=1g\ -Dfile.encoding=UTF-8
+
       - name: Build debug APK
         working-directory: apps/mobile/android
         run: |
