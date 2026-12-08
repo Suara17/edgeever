@@ -155,6 +155,9 @@ const MOBILE_EDITOR_COPY = {
       uploading: "图片上传中…",
       actions: "图片操作",
     },
+    audio: {
+      loadFailed: "音频加载失败",
+    },
   },
 "zh-TW": {
     placeholder: "開始記錄...",
@@ -270,6 +273,9 @@ const MOBILE_EDITOR_COPY = {
       loadFailed: "圖片載入失敗",
       uploading: "圖片上傳中…",
       actions: "圖片操作",
+    },
+    audio: {
+      loadFailed: "音頻載入失敗",
     },
   },
   "en-US": {
@@ -387,6 +393,9 @@ const MOBILE_EDITOR_COPY = {
       uploading: "Uploading image…",
       actions: "Image actions",
     },
+    audio: {
+      loadFailed: "Audio failed to load",
+    },
   },
   ja: {
     placeholder: "書き始める...",
@@ -502,6 +511,9 @@ const MOBILE_EDITOR_COPY = {
       loadFailed: "画像を読み込めませんでした",
       uploading: "画像をアップロード中…",
       actions: "画像の操作",
+    },
+    audio: {
+      loadFailed: "音声を読み込めませんでした",
     },
   },
   pl: {
@@ -619,6 +631,9 @@ const MOBILE_EDITOR_COPY = {
       uploading: "Przesyłanie obrazu…",
       actions: "Działania na obrazie",
     },
+    audio: {
+      loadFailed: "Nie udało się wczytać dźwięku",
+    },
   },
   ru: {
     placeholder: "Начните запись...",
@@ -734,6 +749,9 @@ const MOBILE_EDITOR_COPY = {
       loadFailed: "Не удалось загрузить изображение",
       uploading: "Загрузка изображения…",
       actions: "Действия с изображением",
+    },
+    audio: {
+      loadFailed: "Не удалось загрузить аудио",
     },
   },
   es: {
@@ -851,6 +869,9 @@ const MOBILE_EDITOR_COPY = {
       uploading: "Subiendo imagen...",
       actions: "Acciones de imagen",
     },
+    audio: {
+      loadFailed: "No se pudo cargar el audio",
+    },
   },
   de: {
     placeholder: "Beginnen Sie mit dem Schreiben...",
@@ -967,6 +988,9 @@ const MOBILE_EDITOR_COPY = {
       uploading: "Bild wird hochgeladen...",
       actions: "Bildaktionen",
     },
+    audio: {
+      loadFailed: "Audio konnte nicht geladen werden",
+    },
   },
   fr: {
     placeholder: "Commencez à écrire...",
@@ -1082,6 +1106,9 @@ const MOBILE_EDITOR_COPY = {
       loadFailed: "Impossible de charger l'image",
       uploading: "Téléversement de l'image...",
       actions: "Actions sur l'image",
+    },
+    audio: {
+      loadFailed: "Impossible de charger l'audio",
     },
   },
 } as const;

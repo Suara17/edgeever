@@ -107,6 +107,8 @@ import {
   getMobileAttachmentLinkClass,
   resolveMobileAttachmentContent,
 } from "../lib/mobile-attachment-content";
+import { restoreMobileAudioAttachments } from "../lib/mobile-audio-attachment-content";
+import { createMobileAudioAttachmentExtension } from "./MobileAudioAttachment";
 import {
   getMobileAiSourceRange,
   resolveMobileAiSelectionTriggerPosition,
@@ -742,6 +744,17 @@ function LocalTiptapEditorImpl(props: LocalTiptapEditorProps) {
     ),
     [props.baseUrl, props.locale]
   );
+  // Inline audio player for note attachments. Only audio links are upgraded
+  // into FileAttachment nodes (see restoreMobileAudioAttachments); every
+  // other attachment keeps the existing plain-link rendering.
+  const mobileAudioAttachmentExtension = useMemo(
+    () => createMobileAudioAttachmentExtension(
+      (source) => onLoadResourceRef.current(source),
+      props.locale,
+      props.theme,
+    ),
+    [props.locale, props.theme]
+  );
   const diagramViewer = isViewer && Boolean(props.mode === "viewer" && props.visualDiagramNote);
   const mermaidCodeBlockExtension = useMemo(
     () => createMobileCodeBlockExtension(props.locale, props.theme, diagramViewer),
@@ -774,7 +787,7 @@ function LocalTiptapEditorImpl(props: LocalTiptapEditorProps) {
           addNodeView() { return createNativeImageGalleryView(() => props.locale); },
         }),
         pdf: false,
-        file: false,
+        file: mobileAudioAttachmentExtension,
         pluginEmbed: false,
         table: { table: { renderWrapper: true } },
       }),
@@ -787,10 +800,10 @@ function LocalTiptapEditorImpl(props: LocalTiptapEditorProps) {
         placeholder: () => isViewerRef.current ? "" : getMobileEditorPlaceholder(props.locale),
       }),
     ],
-    content: prepareNativeEditorContent(
+    content: restoreMobileAudioAttachments(prepareNativeEditorContent(
       resolveImageSources(resolveMobileAttachmentContent(props.content), props.baseUrl),
       props.locale,
-    ),
+    )),
     editorProps: {
       attributes: getMobileEditorInputAttributes(
         isViewer ? "edgeever-editor-content edgeever-viewer-content" : "edgeever-editor-content"
@@ -854,10 +867,10 @@ function LocalTiptapEditorImpl(props: LocalTiptapEditorProps) {
     }
     try {
       const parsed = JSON.parse(contentJsonSerialized) as EditorDoc;
-      const next = prepareNativeEditorContent(
+      const next = restoreMobileAudioAttachments(prepareNativeEditorContent(
         resolveImageSources(resolveMobileAttachmentContent(parsed), props.baseUrl),
         props.locale,
-      );
+      ));
       // Do not focus while replacing content. Callers decide when the editor should
       // take focus and place the caret via focusEnd().
       // This command synchronizes native-owned state (draft restore/template/new
@@ -1532,10 +1545,10 @@ function LocalTiptapEditorImpl(props: LocalTiptapEditorProps) {
     if (!editor || editor.isDestroyed || !isViewer) {
       return;
     }
-    const next = prepareNativeEditorContent(
+    const next = restoreMobileAudioAttachments(prepareNativeEditorContent(
       resolveImageSources(resolveMobileAttachmentContent(props.content), props.baseUrl),
       props.locale,
-    );
+    ));
     const current = JSON.stringify(editor.getJSON());
     const incoming = JSON.stringify(next);
     if (current !== incoming) {
