@@ -3,32 +3,35 @@
 # The official `mobile-build.yml` cannot run in a fork: its `android` job is
 # gated to `tianma-if/edgeever`, runs on the maintainer's self-hosted macOS
 # runner, and needs the official signing keystore secrets. This workflow is
-# the fork equivalent: it builds a debug APK on GitHub-hosted Ubuntu and
+# the fork equivalent: it builds a release APK on GitHub-hosted Ubuntu and
 # uploads it as a workflow artifact, so the APK can be downloaded and
 # sideloaded.
 #
 # How to use:
 #   1. Push to the `mobile-audio-player` branch (or run it manually from the
 #      Actions tab with "Run workflow").
-#   2. When the run finishes, download the `edgeever-fork-debug-apk` artifact
+#   2. When the run finishes, download the `edgeever-fork-apk` artifact
 #      from the run summary page and install the APK on the phone.
 #
 # Notes:
-#   - The APK is a *debug* build (signed with the standard Android debug key).
-#     It is larger and slower than a release build, but it needs no signing
-#     secrets and is enough to verify the inline audio player on a real phone.
-#   - The package name is unchanged (`org.edgeever.mobile`), so this APK has a
-#     different signature from the official Play Store app. Android will
-#     refuse to install it over the official app: uninstall the official
-#     EdgeEver app first, then install this APK. Notes live on the server, so
-#     uninstalling does not delete them; just re-enter the server address and
-#     sign in again after installing. Make sure everything is synced before
-#     uninstalling.
-#   - To build a release APK instead, add a keystore as repository secrets
-#     (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-#     `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) and switch the Gradle task
-#     to `assembleRelease` with the signing properties. Keep the keystore out
-#     of the repository itself.
+#   - The APK is a *release* build. A debug build cannot be used here:
+#     React Native 0.86 only creates the JS bundle task for non-debuggable
+#     variants, so `assembleDebug` produces an APK with no JavaScript
+#     bundle and the app hangs on the splash screen. Release builds embed
+#     the bundle, so they work standalone.
+#   - The APK is signed with a keystore generated fresh in the workflow.
+#     The signature differs from the official Play Store app (and from
+#     earlier fork builds, since the keystore is not persisted), so
+#     Android will refuse to install it over any other EdgeEver build:
+#     uninstall the official EdgeEver app (or an earlier fork build)
+#     first, then install this APK. Notes live on the server, so
+#     uninstalling does not delete them; just re-enter the server address
+#     and sign in again after installing. Make sure everything is synced
+#     before uninstalling.
+#   - To sign with a stable key instead, add a keystore as repository
+#     secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+#     `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) and read it in the
+#     signing step. Keep the keystore out of the repository itself.
 name: Build Fork APK
 
 on:
@@ -47,8 +50,8 @@ permissions:
   contents: read
 
 jobs:
-  build-debug-apk:
-    name: Build debug APK
+  build-release-apk:
+    name: Build release APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -90,35 +93,54 @@ jobs:
       - name: Generate Android native project
         run: bun --cwd apps/mobile expo prebuild --platform android
 
+      - name: Create signing keystore
+        # A release APK needs a signing key. This fork has no persisted
+        # keystore, so generate one fresh for this run. The signature will
+        # differ from the official app and from earlier fork builds, which
+        # is why the app must be installed fresh (uninstall first).
+        run: |
+          keytool -genkeypair \
+            -keystore /tmp/fork-release.keystore \
+            -storepass forkfork -keypass forkfork \
+            -alias fork -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=EdgeEver Fork, OU=Fork, O=Fork, L=Unknown, ST=Unknown, C=CN" \
+            -noprompt
+          echo "keystore created"
+
       - name: Build JavaScript bundle
         # The bundle task must run explicitly. React Native's Gradle inputs
         # omit workspace packages (packages/shared), so the task can be
         # treated as up-to-date and skipped, leaving an APK with no JS
-        # bundle. The app then hangs on the splash screen. This mirrors the
-        # official build-android-local.sh, which runs createBundle*JsAndAssets
-        # with --rerun --no-build-cache before assembling.
+        # bundle. This mirrors the official build-android-local.sh, which
+        # runs createBundleReleaseJsAndAssets with --rerun --no-build-cache
+        # before assembling.
         working-directory: apps/mobile/android
         run: |
-          rm -rf app/build/generated/assets/react/debug app/build/generated/res/react/debug
-          ./gradlew :app:createBundleDebugJsAndAssets \
+          rm -rf app/build/generated/assets/react/release app/build/generated/res/react/release
+          ./gradlew :app:createBundleReleaseJsAndAssets \
             --rerun \
             --no-build-cache \
             --parallel \
             -Dorg.gradle.jvmargs=-Xmx6g\ -XX:MaxMetaspaceSize=1g\ -Dfile.encoding=UTF-8
 
-      - name: Build debug APK
+      - name: Build release APK
         working-directory: apps/mobile/android
         run: |
-          ./gradlew assembleDebug \
+          ./gradlew assembleRelease \
             --build-cache \
             --parallel \
             -PreactNativeArchitectures=arm64-v8a \
+            -Pandroid.injected.signing.store.file=/tmp/fork-release.keystore \
+            -Pandroid.injected.signing.store.password=forkfork \
+            -Pandroid.injected.signing.key.alias=fork \
+            -Pandroid.injected.signing.key.password=forkfork \
+            -Pandroid.injected.signing.store.type=PKCS12 \
             -Dorg.gradle.jvmargs=-Xmx6g\ -XX:MaxMetaspaceSize=1g\ -Dfile.encoding=UTF-8
 
-      - name: Upload debug APK
+      - name: Upload release APK
         uses: actions/upload-artifact@v7
         with:
-          name: edgeever-fork-debug-apk
-          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          name: edgeever-fork-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
