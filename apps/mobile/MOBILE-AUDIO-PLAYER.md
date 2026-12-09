@@ -31,10 +31,10 @@ WebView node view that renders the player. Nothing else changes.
 | `apps/mobile/src/components/MobileAudioAttachment.tsx` | **New.** `createMobileAudioAttachmentExtension(loadResource, locale, theme)` — extends the shared `FileAttachment` node with a DOM node view that renders a minimal custom player (round play/pause button, slim seekable progress line, small time readout). The `<audio>` element stays hidden and is driven from JavaScript; audio bytes come from `loadResource` (the same data-URL loader protected images use). Non-audio nodes fall back to a plain attachment link. Visibility is driven by `style.display` only — the `hidden` attribute alone does not hide an element that also carries an inline display style, which is how the loading spinner used to keep spinning after the audio was ready. The player label drops the `附件：` prefix so the bare filename shows. |
 | `apps/mobile/src/components/LocalTiptapEditor.tsx` | Wiring only: creates the audio extension, passes it as `file:` (was `false`), and applies `restoreMobileAudioAttachments` after `prepareNativeEditorContent` in the three content-preparation sites (initial content, `setContent`, viewer sync). |
 | `packages/shared/src/mobile-editor.ts` | **Additive only.** Adds an `audio.loadFailed` string to all nine locales, next to the existing `image` strings. No existing string or behaviour changed. |
-| `assets/brand/edgeever-icon.svg` | **Fork-only redesign.** Minimal cream geometric cat face on a deep green gradient tile (was the bright-green tile with the complex outline cat). |
-| `apps/mobile/assets/adaptive-icon-transparent.svg`, `apps/mobile/assets/adaptive-icon-foreground.svg` | **Fork-only.** The same new cat mark (transparent background) for the Android adaptive icon. |
+| `assets/brand/edgeever-icon.svg` | **Fork-only redesign.** The user's notebook-and-pen icon (her raster, cropped to the cream tile, 1024px; the SVG embeds the raster as base64 so `prepare:mobile:icons` regenerates the same PNG). |
+| `apps/mobile/assets/adaptive-icon-transparent.svg`, `apps/mobile/assets/adaptive-icon-foreground.svg` | **Fork-only.** The same user icon (transparent background) for the Android adaptive icon. |
 | `apps/mobile/assets/icon.png`, `apps/mobile/assets/adaptive-icon-transparent.png`, `apps/mobile/assets/adaptive-icon-foreground.png` | Regenerated from the SVGs with `bun run prepare:mobile:icons` (plus a one-off sharp render for the foreground PNG). |
-| `apps/mobile/app.json` | Splash and adaptive-icon backgrounds `#24CF83` → `#052e16`; `android.versionCode` 288 → 289. |
+| `apps/mobile/app.json` | Splash and adaptive-icon backgrounds `#24CF83` → tile cream `#F5F6F0`; `android.versionCode` 288 → 290. |
 
 ## What is deliberately NOT changed
 
@@ -72,16 +72,19 @@ changes are included:
   the v2.45.0 base (287), so the fork APK is recognised as newer than the
   official 2.45.0 build.
 - **Icon + splash redesigned** (fork-only, not the official brand):
-  the brand tile is now a minimal cream geometric cat face on a deep
-  green gradient (`assets/brand/edgeever-icon.svg`), replacing the
-  bright-green tile with the complex outline cat. The splash and
-  adaptive-icon backgrounds move from `#24CF83` to `#052e16` to match
-  (`apps/mobile/app.json`). The mobile icon PNGs are regenerated with
+  the icon is now the notebook-and-pen design supplied by the user
+  (her 2048px raster, cropped to the cream tile and resized to 1024px;
+  the brand and adaptive SVGs embed that raster). Splash and
+  adaptive-icon backgrounds use the tile cream `#F5F6F0` so the icon
+  blends in (`apps/mobile/app.json`, `android.versionCode` 290).
+  The mobile icon PNGs are regenerated with
   `bun run prepare:mobile:icons`. Note: do NOT run the full
   `bun run prepare:brand:icons` on this branch — its first step
   (`trace-brand-icon.mjs`) re-traces the icon from the official concept
   PNG and would revert the fork icon. The web/desktop/iOS brand assets
   are intentionally left on the official icon.
+  (Earlier the fork briefly used a minimal cream cat on a deep green
+  tile; the user replaced it with her own notebook design.)
 
 Because the fork APK has a different signature from the official Play Store
 app, Android will refuse to install it over the official app: uninstall the
