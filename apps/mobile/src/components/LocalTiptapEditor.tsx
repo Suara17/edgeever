@@ -3118,13 +3118,15 @@ const removeImageUploadPlaceholder = (editor: TiptapEditor, source: string) => {
 };
 
 const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }) => {
-  // Fork-only literary reading style, matching the web account settings
-  // (WenKai, 18px, line-height 2.0, 16px paragraph spacing, warm paper
-  // palette). The Android app does not read the account typography
-  // settings, so the values are baked in here instead of following
-  // MEMO_CONTENT_STYLE; native list styles keep the shared constants.
-  const bodyFontSize = 18;
-  const bodyLineHeight = 2;
+  // Fork-only literary reading style (WenKai, 16px, line-height 1.85,
+  // 16px paragraph spacing, 1px letter-spacing, warm ink/clay accents).
+  // The Android app does not read the account typography settings, so
+  // the values are baked in here instead of following MEMO_CONTENT_STYLE;
+  // native list styles keep the shared constants. The reading surface
+  // matches the native detail header background (#f8fafc light /
+  // #020617 dark) so the note page does not split into two tones.
+  const bodyFontSize = 16;
+  const bodyLineHeight = 1.85;
   const paragraphSpacing = 16;
   return `
   @font-face {
@@ -3191,9 +3193,9 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    /* Warm paper behind the note body only; toolbar and AI panel keep
-       their neutral chrome so the reading surface reads as paper. */
-    background: ${theme === "dark" ? "#1c1814" : "#fdfaf3"};
+    /* Match the native detail header/modal background exactly; warm
+       literary accents stay in text, quotes, code and links. */
+    background: ${theme === "dark" ? "#020617" : "#f8fafc"};
   }
   .edgeever-ai-selection-hint { position: absolute; z-index: 15; top: 64px; left: 50%; max-width: calc(100% - 32px); transform: translateX(-50%); padding: 9px 13px; border-radius: 999px; background: ${theme === "dark" ? "#1e293b" : "#0f172a"}; color: #fff; font-size: 13px; font-weight: 650; box-shadow: 0 8px 24px rgb(15 23 42 / 24%); }
   .edgeever-ai-undo { position: absolute; z-index: 15; top: 64px; right: 14px; left: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 10px 9px 13px; border-radius: 10px; background: ${theme === "dark" ? "#1e293b" : "#0f172a"}; color: #fff; font-size: 13px; font-weight: 650; box-shadow: 0 8px 24px rgb(15 23 42 / 24%); }
@@ -3254,7 +3256,7 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     font-family: "LXGW WenKai", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     font-size: 1rem;
     line-height: var(--editor-body-line-height);
-    letter-spacing: 0.5px;
+    letter-spacing: 1px;
     color: ${theme === "dark" ? "#e6ded2" : "#3b332a"};
     overflow-wrap: anywhere;
     word-break: break-word;
@@ -3288,7 +3290,7 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
   .edgeever-editor-content ul[data-type="taskList"] li,
   .edgeever-editor-content ul[data-type="taskList"] p { text-align: left; }
   .edgeever-editor-content strong,
-  .edgeever-editor-content b { color: ${theme === "dark" ? "#f5efe3" : "#2e2620"}; }
+  .edgeever-editor-content b { color: ${theme === "dark" ? "#fafaf9" : "#1c1917"}; }
   .edgeever-editor-content p.is-editor-empty:first-child::before { float: left; height: 0; color: ${theme === "dark" ? "#8a7d6b" : "#b3a58f"}; content: attr(data-placeholder); pointer-events: none; }
   .edgeever-editor-content h1,
   .edgeever-editor-content h2,
@@ -3302,7 +3304,7 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     font-weight: 600;
     letter-spacing: 0.02em;
     text-align: left;
-    color: ${theme === "dark" ? "#f0e8da" : "#2e2620"};
+    color: ${theme === "dark" ? "#fafaf9" : "#1c1917"};
   }
   .edgeever-editor-content h1 { margin: 0.5em 0 0.65em; font-size: 1.5rem; font-weight: 650; line-height: 1.28; }
   .edgeever-editor-content h2 { margin: 1.4em 0 0.55em; font-size: 1.25rem; line-height: 1.32; }
@@ -3462,7 +3464,7 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     margin-left: 0;
     border: 1px solid ${theme === "dark" ? "#453b30" : "#e3d9c8"};
     border-radius: 6px;
-    background: ${theme === "dark" ? "#1c1814" : "#fdfaf3"};
+    background: ${theme === "dark" ? "#020617" : "#f8fafc"};
     box-shadow: 0 1px 3px ${theme === "dark" ? "rgba(0, 0, 0, 0.2)" : "rgba(59, 51, 42, 0.04)"};
     overscroll-behavior-inline: contain;
     scrollbar-width: thin;
@@ -3530,7 +3532,7 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     letter-spacing: normal;
     transition: background-color 120ms ease;
   }
-  .edgeever-editor-content th { background: ${theme === "dark" ? "#2b2620" : "#f3ede1"}; color: ${theme === "dark" ? "#f0e8da" : "#2e2620"}; font-size: 0.93rem; font-weight: 600; }
+  .edgeever-editor-content th { background: ${theme === "dark" ? "#2b2620" : "#f3ede1"}; color: ${theme === "dark" ? "#fafaf9" : "#1c1917"}; font-size: 0.93rem; font-weight: 600; }
   .edgeever-editor-content th:last-child, .edgeever-editor-content td:last-child { border-right: 0; }
   .edgeever-editor-content tr:last-child td { border-bottom: 0; }
   .edgeever-editor-content tbody tr:nth-child(even) td { background: ${theme === "dark" ? "rgba(43, 38, 32, 0.6)" : "#faf6ee"}; }

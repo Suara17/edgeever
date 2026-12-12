@@ -67,12 +67,14 @@ changes are included:
   typography settings the web client uses, so the user's web reading
   style is baked into the fork editor — LXGW WenKai (bundled from
   `apps/web/src/assets/fonts/editor-body/kai.woff2` via a Metro asset
-  require, ~1.9 MB in the APK), 18px body, line-height 2.0, 16px
-  paragraph spacing, justified text, 0.5px letter-spacing, warm paper
-  palette (light `#fdfaf3` / dark `#1c1814` reading surface, clay
-  accents). Toolbar and AI panel keep the neutral chrome. Shared
+  require, ~1.9 MB in the APK), 16px body, line-height 1.85, 16px
+  paragraph spacing, justified text, 1px letter-spacing, warm ink and
+  clay accents. The reading surface matches the native detail header
+  background (light `#f8fafc` / dark `#020617`) instead of a separate
+  warm-paper tone, so the note page does not split into two colors.
+  Toolbar and AI panel keep the neutral chrome. Shared
   `MEMO_CONTENT_STYLE` is untouched, so native lists keep upstream
-  sizing. `android.versionCode` 292.
+  sizing. `android.versionCode` 293.
 - **In-app updates disabled** (`apps/mobile/src/lib/mobile-update.tsx`):
   the official update channel checks Google Play and the official GitHub
   releases, which point at the official app. That app cannot be installed

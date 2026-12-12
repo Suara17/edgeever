@@ -16,7 +16,8 @@ const iosBundledEditor = readFileSync(
 
 describe("mobile editor blockquote and reading typography parity", () => {
   // Fork-only divergence: Android bakes in the user's literary reading
-  // style (WenKai, 18px, line-height 2.0, warm paper palette) because the
+  // style (WenKai, 16px, line-height 1.85, 1px letter-spacing, warm ink
+  // and clay accents on the native header background) because the
   // app does not read the account typography settings the web client
   // uses. iOS keeps the upstream desktop-aligned rhythm below.
   test("Android uses the fork literary reading style", () => {
@@ -38,8 +39,14 @@ describe("mobile editor blockquote and reading typography parity", () => {
     expect(androidEditor).toContain(
       ".edgeever-editor-content [data-leeef-excerpt-timestamp] { font-size: 0.875em; opacity: 0.75; }",
     );
-    expect(androidEditor).toContain("const bodyFontSize = 18;");
-    expect(androidEditor).toContain("const bodyLineHeight = 2;");
+    expect(androidEditor).toContain("const bodyFontSize = 16;");
+    expect(androidEditor).toContain("const bodyLineHeight = 1.85;");
+    expect(androidEditor).toContain("letter-spacing: 1px;");
+    expect(androidEditor).toContain(
+      'background: ${theme === "dark" ? "#020617" : "#f8fafc"};',
+    );
+    expect(androidEditor).not.toContain("#fdfaf3");
+    expect(androidEditor).not.toContain("#1c1814");
     expect(androidEditor).toContain("const paragraphSpacing = 16;");
     expect(androidEditor).toContain('font-family: "LXGW WenKai"');
     expect(androidEditor).toContain(
