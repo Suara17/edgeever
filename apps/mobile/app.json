@@ -32,7 +32,7 @@
     },
     "android": {
       "package": "org.edgeever.mobile",
-      "versionCode": 291,
+      "versionCode": 292,
       "adaptiveIcon": {
         "backgroundColor": "#F5F6F0",
         "backgroundImage": "./assets/icon.png",

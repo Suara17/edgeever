@@ -85,9 +85,11 @@ export const createMobileAudioAttachmentExtension = (
           return { dom: link };
         }
 
-        const accent = "#16a34a";
-        const trackColor = isDark ? "#334155" : "#e2e8f0";
-        const textMuted = isDark ? "#94a3b8" : "#64748b";
+        // Fork literary reading style: warm paper palette to match the
+        // note body (see getEditorStyles in LocalTiptapEditor).
+        const accent = "#b4552d";
+        const trackColor = isDark ? "#453b30" : "#e3d9c8";
+        const textMuted = isDark ? "#b3a58f" : "#8a7d6b";
 
         const wrapper = document.createElement("div");
         wrapper.className = "edgeever-audio-attachment";
@@ -100,10 +102,12 @@ export const createMobileAudioAttachmentExtension = (
         wrapper.style.maxWidth = "100%";
         wrapper.style.boxSizing = "border-box";
         wrapper.style.padding = "12px 14px";
-        wrapper.style.border = `1px solid ${isDark ? "#334155" : "#e2e8f0"}`;
+        wrapper.style.border = `1px solid ${isDark ? "#453b30" : "#e3d9c8"}`;
         wrapper.style.borderRadius = "14px";
-        wrapper.style.background = isDark ? "#1e293b" : "#f8fafc";
-        wrapper.style.color = isDark ? "#f8fafc" : "#0f172a";
+        wrapper.style.background = isDark ? "#2b2620" : "#faf6ee";
+        wrapper.style.color = isDark ? "#e6ded2" : "#3b332a";
+        wrapper.style.letterSpacing = "normal";
+        wrapper.style.textAlign = "left";
 
         const label = document.createElement("div");
         label.className = "edgeever-audio-attachment-label";

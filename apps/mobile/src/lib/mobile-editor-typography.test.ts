@@ -15,16 +15,22 @@ const iosBundledEditor = readFileSync(
 );
 
 describe("mobile editor blockquote and reading typography parity", () => {
-  test("Android uses desktop-aligned borderless blockquote cards and body rhythm", () => {
+  // Fork-only divergence: Android bakes in the user's literary reading
+  // style (WenKai, 18px, line-height 2.0, warm paper palette) because the
+  // app does not read the account typography settings the web client
+  // uses. iOS keeps the upstream desktop-aligned rhythm below.
+  test("Android uses the fork literary reading style", () => {
     const blockquoteRule = androidEditor.match(
       /\.edgeever-editor-content blockquote \{([^}]+)\}/,
     )?.[1];
     expect(blockquoteRule).toBeDefined();
-    expect(blockquoteRule).toContain("margin: 0 0 1rem;");
-    expect(blockquoteRule).toContain("border: 0;");
-    expect(blockquoteRule).toContain("border-radius: 8px;");
-    expect(blockquoteRule).toContain("padding: 0.75rem 1rem;");
-    expect(blockquoteRule).not.toContain("border-left:");
+    expect(blockquoteRule).toContain("margin: 0 0 1.1rem;");
+    expect(blockquoteRule).toContain("border-left: 3px solid");
+    // The rule capture stops at the theme template literal, so assert the
+    // remaining declarations against the whole file.
+    expect(androidEditor).toContain(
+      "border-radius: 0 8px 8px 0; padding: 0.8rem 1.1rem;",
+    );
 
     expect(androidEditor).toContain(
       ".edgeever-editor-content blockquote > :last-child { margin-bottom: 0; }",
@@ -32,8 +38,12 @@ describe("mobile editor blockquote and reading typography parity", () => {
     expect(androidEditor).toContain(
       ".edgeever-editor-content [data-leeef-excerpt-timestamp] { font-size: 0.875em; opacity: 0.75; }",
     );
+    expect(androidEditor).toContain("const bodyFontSize = 18;");
+    expect(androidEditor).toContain("const bodyLineHeight = 2;");
+    expect(androidEditor).toContain("const paragraphSpacing = 16;");
+    expect(androidEditor).toContain('font-family: "LXGW WenKai"');
     expect(androidEditor).toContain(
-      "const bodyLineHeight = MEMO_CONTENT_STYLE.body.lineHeight / bodyFontSize;",
+      "apps/web/src/assets/fonts/editor-body/kai.woff2",
     );
     expect(androidEditor).toMatch(
       /\.edgeever-editor-content h1,[\s\S]*?font-weight:\s*600;/,

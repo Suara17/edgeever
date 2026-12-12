@@ -3,6 +3,15 @@
 import { prepareNoteImageAssets } from "@edgeever/shared/note-image-fonts";
 import { noteImageAssetUrls } from "./note-image-asset-urls";
 import "katex/dist/katex.min.css";
+
+// Fork-only literary reading style: bundle LXGW WenKai (the same woff2 the
+// web editor ships) into the APK so note body text renders in WenKai
+// offline. Metro resolves the cross-directory asset require the same way
+// note-image-asset-urls.ts does; in the DOM bundle it is a URL string.
+const wenKaiFontAsset = require("../../../../apps/web/src/assets/fonts/editor-body/kai.woff2") as
+  | string
+  | { uri: string };
+const wenKaiFontUrl = typeof wenKaiFontAsset === "string" ? wenKaiFontAsset : wenKaiFontAsset.uri;
 import { attachMobileReaderScroll } from "../lib/mobile-reader-scroll";
 import { Graph } from "@antv/x6";
 import Image from "@tiptap/extension-image";
@@ -29,7 +38,6 @@ import {
   getRichTextAiSelectionReplacement,
   isAiSelectionSnapshotCurrent,
   markdownToDoc,
-  MEMO_CONTENT_STYLE,
   createEdgeEverDocumentExtensions,
   applyImageAlignment,
   DETAILS_EDITOR_CSS,
@@ -3110,15 +3118,26 @@ const removeImageUploadPlaceholder = (editor: TiptapEditor, source: string) => {
 };
 
 const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }) => {
-  const bodyFontSize = MEMO_CONTENT_STYLE.body.fontSize;
-  const bodyLineHeight = MEMO_CONTENT_STYLE.body.lineHeight / bodyFontSize;
-  const paragraphSpacing = 6;
+  // Fork-only literary reading style, matching the web account settings
+  // (WenKai, 18px, line-height 2.0, 16px paragraph spacing, warm paper
+  // palette). The Android app does not read the account typography
+  // settings, so the values are baked in here instead of following
+  // MEMO_CONTENT_STYLE; native list styles keep the shared constants.
+  const bodyFontSize = 18;
+  const bodyLineHeight = 2;
+  const paragraphSpacing = 16;
   return `
+  @font-face {
+    font-family: "LXGW WenKai";
+    src: url("${wenKaiFontUrl}") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
   :root {
     color-scheme: ${theme};
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-feature-settings: "chws" 1;
-    /* Keep the shared body font size while using tighter spacing on mobile. */
     --editor-body-font-size: ${bodyFontSize}px;
     --editor-body-line-height: ${bodyLineHeight};
     --editor-paragraph-spacing: ${paragraphSpacing}px;
@@ -3172,6 +3191,9 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
+    /* Warm paper behind the note body only; toolbar and AI panel keep
+       their neutral chrome so the reading surface reads as paper. */
+    background: ${theme === "dark" ? "#1c1814" : "#fdfaf3"};
   }
   .edgeever-ai-selection-hint { position: absolute; z-index: 15; top: 64px; left: 50%; max-width: calc(100% - 32px); transform: translateX(-50%); padding: 9px 13px; border-radius: 999px; background: ${theme === "dark" ? "#1e293b" : "#0f172a"}; color: #fff; font-size: 13px; font-weight: 650; box-shadow: 0 8px 24px rgb(15 23 42 / 24%); }
   .edgeever-ai-undo { position: absolute; z-index: 15; top: 64px; right: 14px; left: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 10px 9px 13px; border-radius: 10px; background: ${theme === "dark" ? "#1e293b" : "#0f172a"}; color: #fff; font-size: 13px; font-weight: 650; box-shadow: 0 8px 24px rgb(15 23 42 / 24%); }
@@ -3227,14 +3249,17 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     min-height: 100%;
     max-width: 100%;
     min-width: 0;
-    padding: 18px 12px calc(32px + var(--edgeever-keyboard-inset));
+    padding: 20px 16px calc(32px + var(--edgeever-keyboard-inset));
     scroll-padding-bottom: calc(32px + var(--edgeever-keyboard-inset));
+    font-family: "LXGW WenKai", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     font-size: 1rem;
     line-height: var(--editor-body-line-height);
+    letter-spacing: 0.5px;
+    color: ${theme === "dark" ? "#e6ded2" : "#3b332a"};
     overflow-wrap: anywhere;
     word-break: break-word;
     font-feature-settings: "chws" 1;
-    caret-color: ${options?.viewer ? "transparent" : "#0f766e"};
+    caret-color: ${options?.viewer ? "transparent" : "#a0522d"};
   }
   .edgeever-viewer-content { -webkit-user-select: text; user-select: text; cursor: text; }
   .edgeever-search-match {
@@ -3254,7 +3279,17 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     font-size: 1rem;
     line-height: var(--editor-body-line-height);
   }
-  .edgeever-editor-content p.is-editor-empty:first-child::before { float: left; height: 0; color: #94a3b8; content: attr(data-placeholder); pointer-events: none; }
+  /* Book-style justified body text; code, tables and task lists stay left. */
+  .edgeever-editor-content p,
+  .edgeever-editor-content li { text-align: justify; }
+  .edgeever-editor-content li { margin-top: 0.3rem; margin-bottom: 0.3rem; }
+  .edgeever-editor-content th p,
+  .edgeever-editor-content td p,
+  .edgeever-editor-content ul[data-type="taskList"] li,
+  .edgeever-editor-content ul[data-type="taskList"] p { text-align: left; }
+  .edgeever-editor-content strong,
+  .edgeever-editor-content b { color: ${theme === "dark" ? "#f5efe3" : "#2e2620"}; }
+  .edgeever-editor-content p.is-editor-empty:first-child::before { float: left; height: 0; color: ${theme === "dark" ? "#8a7d6b" : "#b3a58f"}; content: attr(data-placeholder); pointer-events: none; }
   .edgeever-editor-content h1,
   .edgeever-editor-content h2,
   .edgeever-editor-content h3,
@@ -3265,42 +3300,44 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     overflow-wrap: anywhere;
     line-height: 1.35;
     font-weight: 600;
-    color: ${theme === "dark" ? "#f8fafc" : "#27272a"};
+    letter-spacing: 0.02em;
+    text-align: left;
+    color: ${theme === "dark" ? "#f0e8da" : "#2e2620"};
   }
-  .edgeever-editor-content h1 { margin: 0.75em 0 0.5em; font-size: 1.5rem; font-weight: 650; line-height: 1.28; color: ${theme === "dark" ? "#f8fafc" : "#1a1d21"}; }
-  .edgeever-editor-content h2 { margin: 1.15em 0 0.45em; font-size: 1.25rem; line-height: 1.32; }
-  .edgeever-editor-content h3 { margin: 1em 0 0.4em; font-size: 1.125rem; line-height: 1.38; }
-  .edgeever-editor-content h4 { margin: 0.9em 0 0.35em; font-size: 1.05rem; }
-  .edgeever-editor-content h5 { margin: 0.8em 0 0.3em; font-size: 1rem; }
-  .edgeever-editor-content h6 { margin: 0.75em 0 0.28em; font-size: 0.95rem; }
+  .edgeever-editor-content h1 { margin: 0.5em 0 0.65em; font-size: 1.5rem; font-weight: 650; line-height: 1.28; }
+  .edgeever-editor-content h2 { margin: 1.4em 0 0.55em; font-size: 1.25rem; line-height: 1.32; }
+  .edgeever-editor-content h3 { margin: 1.25em 0 0.5em; font-size: 1.125rem; line-height: 1.38; }
+  .edgeever-editor-content h4 { margin: 1.1em 0 0.4em; font-size: 1.05rem; }
+  .edgeever-editor-content h5 { margin: 1em 0 0.35em; font-size: 1rem; }
+  .edgeever-editor-content h6 { margin: 0.9em 0 0.3em; font-size: 0.95rem; }
   .edgeever-editor-content ul[data-type="taskList"] { margin: 0 0 var(--editor-paragraph-spacing); padding-left: 0; list-style: none; }
   .edgeever-editor-content ul[data-type="taskList"] li[data-checked] { display: flex; align-items: flex-start; gap: 9px; margin: 4px 0; }
   .edgeever-editor-content ul[data-type="taskList"] li[data-checked] > label { display: inline-flex; flex: 0 0 auto; align-items: center; margin-top: 3px; user-select: none; }
-  .edgeever-editor-content ul[data-type="taskList"] li[data-checked] > label input { width: 18px; height: 18px; margin: 0; border-radius: 3px; accent-color: #1a1d21; }
+  .edgeever-editor-content ul[data-type="taskList"] li[data-checked] > label input { width: 18px; height: 18px; margin: 0; border-radius: 3px; accent-color: #a0522d; }
   .edgeever-editor-content ul[data-type="taskList"] li[data-checked] > div { min-width: 0; flex: 1 1 auto; }
   .edgeever-editor-content ul[data-type="taskList"] li[data-checked] > div > p { margin-bottom: 0; }
-  .edgeever-editor-content ul[data-type="taskList"] li[data-checked="true"] > div > p { color: #94a3b8; text-decoration: line-through; }
+  .edgeever-editor-content ul[data-type="taskList"] li[data-checked="true"] > div > p { color: ${theme === "dark" ? "#8a7d6b" : "#b3a58f"}; text-decoration: line-through; }
   .edgeever-editor-content ul[data-type="taskList"] ul[data-type="taskList"] { margin: 4px 0 0; padding-left: 24px; }
-  .edgeever-editor-content blockquote { margin: 0 0 1rem; max-width: 100%; border: 0; border-radius: 8px; padding: 0.75rem 1rem; background: ${theme === "dark" ? "rgba(255, 255, 255, 0.05)" : "#f3f5f7"}; color: ${theme === "dark" ? "#f8fafc" : "#3d4450"}; }
+  .edgeever-editor-content blockquote { margin: 0 0 1.1rem; max-width: 100%; border: 0; border-left: 3px solid ${theme === "dark" ? "#a8763e" : "#c98a5e"}; border-radius: 0 8px 8px 0; padding: 0.8rem 1.1rem; background: ${theme === "dark" ? "#2b2620" : "#f7f1e5"}; color: ${theme === "dark" ? "#d8cbb6" : "#5c5042"}; }
   .edgeever-editor-content blockquote > :last-child { margin-bottom: 0; }
   .edgeever-editor-content [data-leeef-excerpt-timestamp] { font-size: 0.875em; opacity: 0.75; }
-  .edgeever-editor-content pre { max-width: 100%; overflow-x: auto; border-radius: 8px; border: 1px solid ${theme === "dark" ? "#334155" : "#e2e8f0"}; padding: 12px 90px 12px 14px; background: ${theme === "dark" ? "#1e293b" : "#f8fafc"}; color: ${theme === "dark" ? "#e2e8f0" : "#0f172a"}; font-size: 0.88rem; box-shadow: 0 1px 2px ${theme === "dark" ? "rgba(0, 0, 0, 0.2)" : "rgba(15, 23, 42, 0.03)"}; }
-  .edgeever-editor-content code { border-radius: 4px; padding: 2px 5px; border: 1px solid ${theme === "dark" ? "rgba(255, 255, 255, 0.12)" : "#e1e5ea"}; background: ${theme === "dark" ? "rgba(255, 255, 255, 0.06)" : "#f3f5f7"}; color: ${theme === "dark" ? "#f8fafc" : "#3d4450"}; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; font-weight: 400; }
+  .edgeever-editor-content pre { max-width: 100%; overflow-x: auto; border-radius: 10px; border: 1px solid ${theme === "dark" ? "#453b30" : "#e3d9c8"}; padding: 12px 90px 12px 14px; background: ${theme === "dark" ? "#241f1a" : "#faf6ee"}; color: ${theme === "dark" ? "#e6ded2" : "#3b332a"}; font-size: 0.88rem; letter-spacing: normal; text-align: left; box-shadow: 0 1px 2px ${theme === "dark" ? "rgba(0, 0, 0, 0.2)" : "rgba(59, 51, 42, 0.04)"}; }
+  .edgeever-editor-content code { border-radius: 4px; padding: 2px 5px; border: 1px solid ${theme === "dark" ? "#453b30" : "#e3d9c8"}; background: ${theme === "dark" ? "#2b2620" : "#f3ede1"}; color: ${theme === "dark" ? "#e8c9a0" : "#7a4a2b"}; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; font-weight: 400; letter-spacing: normal; }
   .edgeever-editor-content pre code { padding: 0; border: 0; background: transparent; font-size: inherit; font-weight: normal; color: inherit; }
   .edgeever-editor-content .tiptap-mathematics-render[data-type="block-math"] { max-width: 100%; margin: 16px 0; overflow-x: auto; overflow-y: hidden; padding: 4px 0; text-align: center; -webkit-overflow-scrolling: touch; }
   .edgeever-editor-content .inline-math-error, .edgeever-editor-content .block-math-error { color: ${theme === "dark" ? "#fda4af" : "#be123c"}; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   /* External hyperlinks (match Web default ProseMirror). Attachment chips override below. */
   .edgeever-editor-content a {
-    color: ${theme === "dark" ? "#cad4ce" : "#404040"};
+    color: ${theme === "dark" ? "#e0a370" : "#a0522d"};
     font-weight: 500;
     text-decoration: underline;
-    text-decoration-color: ${theme === "dark" ? "rgba(202, 212, 206, 0.45)" : "rgba(64, 64, 64, 0.45)"};
+    text-decoration-color: ${theme === "dark" ? "rgba(224, 163, 112, 0.45)" : "rgba(160, 82, 45, 0.45)"};
     text-underline-offset: 2px;
     cursor: pointer;
   }
   .edgeever-editor-content a:active {
-    color: ${theme === "dark" ? "#eef3f0" : "#0a0a0a"};
-    text-decoration-color: ${theme === "dark" ? "#eef3f0" : "#0a0a0a"};
+    color: ${theme === "dark" ? "#f0c49a" : "#7a3c1e"};
+    text-decoration-color: ${theme === "dark" ? "#f0c49a" : "#7a3c1e"};
   }
   /* Compact attachment chips: still ≥48px touch height, less vertical bulk than 58px. */
   .edgeever-editor-content a.edgeever-attachment-link, .edgeever-editor-content a[href*="/api/v1/resources/"] {
@@ -3311,14 +3348,16 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     align-items: center;
     gap: 8px;
     margin: 6px 0;
-    border: 1px solid ${theme === "dark" ? "#334155" : "#cbd5e1"};
+    border: 1px solid ${theme === "dark" ? "#453b30" : "#e3d9c8"};
     border-radius: 10px;
     padding: 7px 10px;
-    background: ${theme === "dark" ? "#172033" : "#f8fafc"};
-    color: ${theme === "dark" ? "#f1f5f9" : "#1e293b"};
+    background: ${theme === "dark" ? "#2b2620" : "#faf6ee"};
+    color: ${theme === "dark" ? "#e6ded2" : "#3b332a"};
     font-size: 0.93rem;
     font-weight: 700;
     line-height: 1.3;
+    letter-spacing: normal;
+    text-align: left;
     text-decoration: none;
     overflow: hidden;
   }
@@ -3421,20 +3460,20 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     margin-right: 0;
     margin-bottom: 20px;
     margin-left: 0;
-    border: 1px solid ${theme === "dark" ? "#334155" : "#e2e8f0"};
+    border: 1px solid ${theme === "dark" ? "#453b30" : "#e3d9c8"};
     border-radius: 6px;
-    background: ${theme === "dark" ? "#0f172a" : "#fff"};
-    box-shadow: 0 1px 3px ${theme === "dark" ? "rgba(0, 0, 0, 0.2)" : "rgba(15, 23, 42, 0.03)"};
+    background: ${theme === "dark" ? "#1c1814" : "#fdfaf3"};
+    box-shadow: 0 1px 3px ${theme === "dark" ? "rgba(0, 0, 0, 0.2)" : "rgba(59, 51, 42, 0.04)"};
     overscroll-behavior-inline: contain;
     scrollbar-width: thin;
-    scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+    scrollbar-color: rgba(160, 82, 45, 0.45) transparent;
   }
   .edgeever-editor-content .tableWrapper::-webkit-scrollbar {
     height: 6px;
   }
   .edgeever-editor-content .tableWrapper::-webkit-scrollbar-thumb {
     border-radius: 999px;
-    background: rgba(100, 116, 139, 0.4);
+    background: rgba(160, 82, 45, 0.4);
   }
   .edgeever-editor-content table {
     width: 100%;
@@ -3479,8 +3518,8 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     min-width: var(--mobile-table-column-width, 3.5rem);
     max-width: var(--mobile-table-column-width, none);
     border: 0;
-    border-right: 1px solid ${theme === "dark" ? "#334155" : "#e2e8f0"};
-    border-bottom: 1px solid ${theme === "dark" ? "#334155" : "#e2e8f0"};
+    border-right: 1px solid ${theme === "dark" ? "#453b30" : "#e3d9c8"};
+    border-bottom: 1px solid ${theme === "dark" ? "#453b30" : "#e3d9c8"};
     padding: 6px 8px;
     text-align: left;
     vertical-align: top;
@@ -3488,13 +3527,14 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
     overflow-wrap: anywhere;
     word-break: break-word;
     line-height: 1.4;
+    letter-spacing: normal;
     transition: background-color 120ms ease;
   }
-  .edgeever-editor-content th { background: ${theme === "dark" ? "#1e293b" : "#f8fafc"}; color: ${theme === "dark" ? "#f8fafc" : "#0f172a"}; font-size: 0.93rem; font-weight: 600; }
+  .edgeever-editor-content th { background: ${theme === "dark" ? "#2b2620" : "#f3ede1"}; color: ${theme === "dark" ? "#f0e8da" : "#2e2620"}; font-size: 0.93rem; font-weight: 600; }
   .edgeever-editor-content th:last-child, .edgeever-editor-content td:last-child { border-right: 0; }
   .edgeever-editor-content tr:last-child td { border-bottom: 0; }
-  .edgeever-editor-content tbody tr:nth-child(even) td { background: ${theme === "dark" ? "rgba(15, 23, 42, 0.6)" : "#fafafa"}; }
-  .edgeever-editor-content tbody tr:hover td { background: ${theme === "dark" ? "#1e293b" : "#f1f5f9"}; }
+  .edgeever-editor-content tbody tr:nth-child(even) td { background: ${theme === "dark" ? "rgba(43, 38, 32, 0.6)" : "#faf6ee"}; }
+  .edgeever-editor-content tbody tr:hover td { background: ${theme === "dark" ? "#2b2620" : "#f3ede1"}; }
   .edgeever-editor-content th p, .edgeever-editor-content td p { margin: 0; }
   .edgeever-editor-content .selectedCell::after { position: absolute; inset: 0; content: ""; pointer-events: none; background: rgba(16, 185, 129, 0.14); }
   .edgeever-image-upload-placeholder { position: relative; max-width: 100%; min-height: 112px; margin: 14px auto; overflow: hidden; border-radius: 10px; background: ${theme === "dark" ? "#1e293b" : "#f1f5f9"}; }
@@ -3522,7 +3562,7 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
   .edgeever-image-size-button.is-active { background: ${theme === "dark" ? "#134e4a" : "#ccfbf1"}; color: ${theme === "dark" ? "#99f6e4" : "#0f766e"}; }
   .edgeever-image-upload-spinner { width: 18px; height: 18px; border: 2px solid ${theme === "dark" ? "#475569" : "#cbd5e1"}; border-top-color: #0f766e; border-radius: 999px; animation: edgeever-image-upload-spin 0.8s linear infinite; }
   @keyframes edgeever-image-upload-spin { to { transform: rotate(360deg); } }
-  .edgeever-editor-content hr { margin: 24px 0; border: 0; border-top: 1px solid #cbd5e1; }
+  .edgeever-editor-content hr { margin: 1.6rem 0; border: 0; border-top: 1px solid ${theme === "dark" ? "#453b30" : "#e3d9c8"}; }
   ${PHONE_IMAGE_FILL_CSS}
 `;
 };

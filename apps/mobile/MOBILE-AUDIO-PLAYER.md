@@ -62,6 +62,17 @@ for long audio (a ~11-minute MP3 is ~11 MB; the data URL is ~33% larger).
 This branch is a personal fork build, not the official app. Fork-only
 changes are included:
 
+- **Literary reading style** (`LocalTiptapEditor.tsx` `getEditorStyles`,
+  `MobileAudioAttachment.tsx`): the Android app does not read the account
+  typography settings the web client uses, so the user's web reading
+  style is baked into the fork editor — LXGW WenKai (bundled from
+  `apps/web/src/assets/fonts/editor-body/kai.woff2` via a Metro asset
+  require, ~1.9 MB in the APK), 18px body, line-height 2.0, 16px
+  paragraph spacing, justified text, 0.5px letter-spacing, warm paper
+  palette (light `#fdfaf3` / dark `#1c1814` reading surface, clay
+  accents). Toolbar and AI panel keep the neutral chrome. Shared
+  `MEMO_CONTENT_STYLE` is untouched, so native lists keep upstream
+  sizing. `android.versionCode` 292.
 - **In-app updates disabled** (`apps/mobile/src/lib/mobile-update.tsx`):
   the official update channel checks Google Play and the official GitHub
   releases, which point at the official app. That app cannot be installed
